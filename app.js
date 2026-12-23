@@ -148,7 +148,8 @@ function question(anim){
   $("chat").innerHTML=h+'<div id="cur"></div>';
   renderOpts();
   const cur=$("cur");
-  const place=()=>{const m=cur.querySelector(".msg");if(m)m.scrollIntoView({block:"start",behavior:RM?"auto":"smooth"})};
+  // 依頂部進度列的實際高度預留捲動空間，避免「關心的事・第 x 件」被遮住
+  const place=()=>{const c=$("cal"),m=cur.querySelector(".msg");document.documentElement.style.setProperty("--calh",(getComputedStyle(c).position==="sticky"?c.offsetHeight:0)+"px");if(m)m.scrollIntoView({block:"start",behavior:RM?"auto":"smooth"})};
   if(anim&&!RM){
     $("reply").classList.add("wait");nx.hidden=true;
     cur.innerHTML=`<div class="msg in"><img class="av" src="ava/${v.f}.webp" alt=""><div class="col"><span class="mname">${v.short}</span><div class="bub typing" aria-label="輸入中"><i></i><i></i><i></i></div></div></div>`;
