@@ -128,12 +128,12 @@ function aText(n){const q=QD[n],a=ans[n],c=CH[n].o;if(q.type==="single")return a
 const aB=(n,pop)=>{const t=aText(n);return t.length?`<div class="msg out ${pop?"pop":""}"><div class="bub">${t.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>`:""};
 function renderOpts(){setTimeout(moreHint,60);setTimeout(moreHint,500);
   const s=SEQ[pos],q=QD[s.n],a=ans[s.n],v=V[s.vi];
-  $("qh").hidden=q.type!=="multi";
+  $("qh").hidden=false;$("qh").textContent=q.type==="multi"?"可以選多項，選好後按「繼續」。":"請選一項，選好後按「繼續」。";
   const box=$("opts");box.className="opts "+q.type;
   box.innerHTML=CH[s.n].o.map((o,i)=>{const sel=q.type==="single"?a===i:a.includes(i);return `<button type="button" class="opt ${sel?"sel":""} ${isX(q,i)?"none":""}" data-i="${i}" aria-pressed="${sel}"><span class="mk"></span><span>${esc(o)}</span></button>`}).join("");
   const last=s.qi===v.qs.length-1;
-  if(q.type==="single"){if(a==null){nx.hidden=true;waiter=null}else btn("繼續",()=>sendAgain())}
-  else btn("繼續",()=>sendMulti(),a.length===0);
+  // 單選、複選都要按「繼續」才送出，避免邊讀邊點時直接跳題
+  btn("繼續",()=>sendAnswer(),q.type==="single"?a==null:a.length===0);
 }
 function moreHint(){const m=$("more");if(view!=="q"){m.hidden=true;return}
   const barTop=document.querySelector(".bar").getBoundingClientRect().top;
@@ -157,8 +157,7 @@ function question(anim){
     setTimeout(()=>{if(!alive(r))return;cur.innerHTML=qB(v,s.qi,s.n,false,true);$("reply").classList.remove("wait");renderOpts();place()},800);
   }else{$("reply").classList.remove("wait");cur.innerHTML=qB(v,s.qi,s.n,false,false);requestAnimationFrame(place)}
 }
-function sendAgain(){const s=SEQ[pos];$("cur").insertAdjacentHTML("beforeend",aB(s.n,true));nx.hidden=true;waiter=null;$("reply").classList.add("wait");const r=run;setTimeout(()=>{if(alive(r))forward()},550)}
-function sendMulti(){const s=SEQ[pos];$("cur").insertAdjacentHTML("beforeend",aB(s.n,true));nx.hidden=true;waiter=null;$("reply").classList.add("wait");const r=run;setTimeout(()=>{if(alive(r))forward()},550)}
+function sendAnswer(){const s=SEQ[pos];$("cur").insertAdjacentHTML("beforeend",aB(s.n,true));nx.hidden=true;waiter=null;$("reply").classList.add("wait");const r=run;setTimeout(()=>{if(alive(r))forward()},550)}
 function forward(){const s=SEQ[pos];if(s.qi===V[s.vi].qs.length-1)chatBye(s.vi);else go(pos+1,true)}
 function save(){try{localStorage.setItem("qia-progress",JSON.stringify({pos,ans}))}catch(e){}}
 function clearSave(){try{localStorage.removeItem("qia-progress")}catch(e){}}
@@ -168,8 +167,7 @@ $("opts").addEventListener("click",e=>{
   const s=SEQ[pos],q=QD[s.n],i=+b.dataset.i;
   if(q.type==="single"){
     if($("reply").classList.contains("wait"))return;
-    ans[s.n]=i;save();renderOpts();nx.hidden=true;waiter=null;$("cur").insertAdjacentHTML("beforeend",aB(s.n,true));$("reply").classList.add("wait");
-    const r=run;setTimeout(()=>{if(alive(r))forward()},650);return}
+    ans[s.n]=i;save();renderOpts();return}
   let a=ans[s.n];
   if(isX(q,i))a=a.includes(i)?[]:[i];else{a=a.filter(x=>!isX(q,x));a=a.includes(i)?a.filter(x=>x!==i):[...a,i]}
   ans[s.n]=a;save();renderOpts();
