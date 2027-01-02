@@ -433,6 +433,8 @@ h3{font-size:18px;margin:28px 0 10px;font-weight:900}
 .rco{font-size:13px;color:#414141;margin:0}
 .rbody{padding:0 20px}
 .rdesc{font-size:17px;margin:20px 0 0}
+.r-unsure{margin:16px 0 0;padding:12px 14px;border-left:4px solid var(--y);background:var(--soft);font-size:14px;line-height:1.7}
+.r-unsure[hidden]{display:none}
 .trust{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .trust li{display:grid;grid-template-columns:40px 1fr 30px 5.2em 3em;align-items:center;gap:8px;padding:6px 10px;background:var(--soft);border-radius:12px}
 .shimg{width:100%;max-width:340px;display:block;margin:0 auto 10px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);aspect-ratio:1}
@@ -579,6 +581,7 @@ td{padding:5px 4px;border-bottom:1px solid var(--line)}td:last-child{text-align:
       </div>
       <div class="rbody">
         <p class="rdesc" id="r-desc" hidden></p>
+        <p class="r-unsure" id="r-unsure" hidden>這次有較多題目選擇「目前不清楚」，結果僅供參考，建議邀請熟悉的同仁一起重新填答。</p>
         <h3>五位訪客的信任度</h3>
         <p class="yinote">利害關係人的信任，是企業爭取訂單、吸引人才、取得資金與政策支持的基礎。以下為五位訪客對貴公司的信任程度結果。</p>
         <ul class="trust" id="r-trust"></ul>

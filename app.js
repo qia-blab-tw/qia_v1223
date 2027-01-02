@@ -215,6 +215,10 @@ function compute(){
   return {per,D,key,T};
 }
 const level=v=>v>=0.67?"很信任":v>=0.34?"願意合作":"還在觀望";
+// 選「目前不清楚」的題目不計分；某位訪客沒有任何可計分的題目時，信任度顯示「尚待了解」
+const isUnsure=n=>!QD[n].noscore&&sc(n)===null;
+const trustLevel=x=>x.n?level(x.v):"尚待了解";
+const EMPTYHEART='<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="#EDEDED" stroke="#000" stroke-width="1.6"/></svg>';
 function heart(p){const id="h"+Math.random().toString(36).slice(2,7);const y=(21-16.5*Math.max(.04,Math.min(1,p))).toFixed(1);
   const H="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z";
   const dur="2.8";
@@ -289,21 +293,26 @@ function result(){
   $("rc-name").textContent=t.n;$("rc-desc").textContent=t.d;
   document.querySelectorAll(".js-char").forEach(e=>e.textContent=t.c);document.querySelectorAll(".js-name,#rc-name").forEach(e=>{e.textContent=t.n;e.style.setProperty("--n",[...t.n].length)});document.querySelectorAll(".js-tags").forEach(e=>e.innerHTML=tags.slice(0,2).map(x=>`<span>${esc(x)}</span>`).join(""));
   $("r-desc").textContent=t.d;
-  $("r-trust").innerHTML=V.map(v=>{const x=R.T[v.k];return `<li class="${x.v>=0.6?"hi":""}"><img class="tav" src="ava/${v.f}.webp" alt=""><b>${v.short}</b>${heart(x.v)}<span class="lv">${level(x.v)}</span><span class="pct">${Math.round(x.v*100)}%</span></li>`}).join("");
+  $("r-trust").innerHTML=V.map(v=>{const x=R.T[v.k];return `<li class="${x.v>=0.6?"hi":""}"><img class="tav" src="ava/${v.f}.webp" alt=""><b>${v.short}</b>${x.n?heart(x.v):EMPTYHEART}<span class="lv">${trustLevel(x)}</span><span class="pct">${x.n?Math.round(x.v*100)+"%":"—"}</span></li>`}).join("");
   $("r-mailnote").innerHTML=`<br>完整報告已寄到 ${esc(lead.email)}，裡面有每位訪客在意的事和下一步建議。<a href="#report" id="toReport">直接看報告 ↓</a>`;
   const nextStep=n=>{const q=QD[n],x=ans[n];if(q.type==="single"){const i=Math.min((x??-1)+1,3);return q.opts[i]}const left=q.opts.map((o,i)=>i).filter(i=>!isX(q,i)&&q.w[i]>0&&!x.includes(i));return q.opts[left[0]??0]};
   // option B: quick wins first — issues already started and closest to the next level; then fill with ones not started
   const started=Object.keys(R.per).filter(n=>R.per[n]!==null&&R.per[n]>0&&R.per[n]<1).sort((a,b)=>R.per[b]-R.per[a]);
   const notyet=Object.keys(R.per).filter(n=>R.per[n]===0);
   const todo=started.concat(notyet).slice(0,3);
-  $("r-yi").innerHTML=todo.map(n=>`<li><b>${esc(QD[n].issue)}</b><span class="step">下一步可以做到：${esc(nextStep(n))}</span><small>可以帶來：${esc(QD[n].ben)}</small></li>`).join("")||"<li>每一件事都已經有完整做法，下週可以把經驗分享給同業。</li>";
+  const scored=Object.keys(QD).filter(n=>!QD[n].noscore),unsureAll=scored.filter(isUnsure);
+  $("r-unsure").hidden=unsureAll.length*2<=scored.length;
+  $("r-yi").innerHTML=todo.map(n=>`<li><b>${esc(QD[n].issue)}</b><span class="step">下一步可以做到：${esc(nextStep(n))}</span><small>可以帶來：${esc(QD[n].ben)}</small></li>`).join("")||(unsureAll.length?"<li>先從了解現況開始，找負責的同仁確認目前的做法。</li>":"<li>每一件事都已經有完整做法，下週可以把經驗分享給同業。</li>");
   $("r-good").innerHTML=(best.length?best:[]).map(n=>`<li>${esc(QD[n].issue)}</li>`).join("")||"<li>這一週是起點，先從「宜」裡挑一件開始。</li>";
   // email preview
   $("r-mail").innerHTML=`<p>${esc(lead.name)} 您好，</p><p>以下是 ${esc(lead.company)} 在「ESG 會客室」的完整結果。</p><p><b>公司代表字：${t.c}｜${t.n}</b></p>`+
-   V.map(v=>{const good=v.qs.filter(n=>R.per[n]!==null&&R.per[n]>=0.67),grow=v.qs.filter(n=>R.per[n]!==null&&R.per[n]<0.67);
-     return `<div class="mblock"><h4>${esc(v.name)}（${level(R.T[v.k].v)}）</h4>`+
+   V.map(v=>{const good=v.qs.filter(n=>R.per[n]!==null&&R.per[n]>=0.67),grow=v.qs.filter(n=>R.per[n]!==null&&R.per[n]<0.67),unk=v.qs.filter(isUnsure);
+     const list=(ns,tag)=>`<ol>${ns.map(n=>`<li><b>${esc(QD[n].issue)}</b>${tag(n)}<br><small>為什麼重要：${esc(QD[n].ben)}</small></li>`).join("")}</ol>`;
+     const head=`<div class="mblock"><h4>${esc(v.name)}（${trustLevel(R.T[v.k])}）</h4>`,unkPart=unk.length?`<p class="mg">先了解現況會很好</p>`+(good.length+grow.length?"":`<p class="mnone">這位訪客關心的事，目前還不清楚公司的做法。可以先找負責的同仁確認以下項目。</p>`)+list(unk,()=>""):"";
+     if(!good.length&&!grow.length)return head+unkPart+`</div>`;
+     return head+
        `<p class="mg">做得很好，值得肯定</p>`+(good.length?`<ol>${good.map(n=>`<li>${esc(QD[n].issue)}</li>`).join("")}</ol>`:`<p class="mnone">這一塊還在累積，下面的事情可以先開始。</p>`)+
-       `<p class="mg">開始做會很好</p>`+(grow.length?`<ol>${grow.map(n=>`<li><b>${esc(QD[n].issue)}</b>${R.per[n]>=0.34?"（起步中）":""}<br><small>為什麼重要：${esc(QD[n].ben)}</small></li>`).join("")}</ol>`:`<p class="mnone">這位訪客關心的事，你們都已經做得很完整。</p>`)+`</div>`}).join("")+(recList.length?`<div class="mblock"><h4>依照你的結果推薦（文章＆行動資源）</h4><ul class="mrec">${recList.map(o=>`<li><small>${esc(o.k)}</small><br><a href="${o.u}" target="_blank" rel="noopener">${esc(o.t)}</a>${o.d?`<br><small>${esc(o.d)}</small>`:""}</li>`).join("")}</ul></div>`:"");
+       (grow.length?`<p class="mg">開始做會很好</p>`+list(grow,n=>R.per[n]>=0.34?"（起步中）":""):unk.length?"":`<p class="mg">開始做會很好</p><p class="mnone">這位訪客這次問到的事，你們都已經做得很完整。</p>`)+unkPart+`</div>`}).join("")+(recList.length?`<div class="mblock"><h4>依照你的結果推薦（文章＆行動資源）</h4><ul class="mrec">${recList.map(o=>`<li><small>${esc(o.k)}</small><br><a href="${o.u}" target="_blank" rel="noopener">${esc(o.t)}</a>${o.d?`<br><small>${esc(o.d)}</small>`:""}</li>`).join("")}</ul></div>`:"");
   $("r-dbg").innerHTML=`<tr><td>治理與經營（G）平均</td><td>${R.D.G.toFixed(2)}</td></tr><tr><td>社會與人才（S）平均</td><td>${R.D.S.toFixed(2)}</td></tr><tr><td>環境與氣候（E）平均</td><td>${R.D.E.toFixed(2)}</td></tr><tr><td>門檻（暫定）</td><td>${THRESH}</td></tr><tr><td>類型代碼 GSE</td><td>${R.key}</td></tr>`+
    Object.keys(R.per).sort((a,b)=>a-b).map(n=>`<tr><td>議題 ${n} ${esc(QD[n].issue)}</td><td>${QD[n].noscore?"不計分（意願調查）":R.per[n]===null?"不清楚（不計分）":R.per[n].toFixed(2)}</td></tr>`).join("");
   {const tr=$("toReport");if(tr)tr.addEventListener("click",e=>{e.preventDefault();const d=$("report");d.open=true;d.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"})})}
